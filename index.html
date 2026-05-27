@@ -1,0 +1,2749 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <meta name="description" content="ListaFácil - Aplicação web colaborativa de lista de compras com sincronização em tempo real">
+  <meta name="theme-color" content="#2D6A4F">
+  <meta name="application-name" content="ListaFácil">
+  <meta name="apple-mobile-web-app-title" content="ListaFácil">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>ListaFácil - Lista de Compras Colaborativa</title>
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🛒%3C/text%3E%3C/svg%3E">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --verde: #2D6A4F;
+      --verde-claro: #52B788;
+      --verde-neon: #74C69D;
+      --verde-suave: #f0faf4;
+      --creme: #FEFAE0;
+      --amarelo: #F4D35E;
+      --laranja: #F9844A;
+      --vermelho: #e74c3c;
+      --roxo: #9B59B6;
+      --azul: #3498DB;
+      --cinza: #1a1a1a;
+      --cinza-medio: #555;
+      --cinza-claro: #888;
+      --cinza-borda: #eee;
+      --branco: #ffffff;
+      --foco: #ff6b35;
+      --transicao: 0.2s ease;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    *:focus-visible {
+      outline: 3px solid var(--foco);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+
+    body {
+      font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+      background: var(--creme);
+      color: var(--cinza);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .skip-link {
+      position: absolute;
+      top: -100px;
+      left: 0;
+      background: var(--cinza);
+      color: var(--branco);
+      padding: 12px 24px;
+      z-index: 9999;
+      border-radius: 0 0 8px 0;
+      font-weight: 600;
+      text-decoration: none;
+      transition: top var(--transicao);
+    }
+
+    .skip-link:focus { top: 0; }
+
+    .tela { display: none; min-height: 100vh; }
+    .tela.ativa { display: flex; }
+
+    /* TELA INICIAL */
+    #tela-inicio {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      background: var(--verde);
+      overflow: hidden;
+    }
+
+    #tela-inicio::before {
+      content: '';
+      position: absolute;
+      width: 600px; height: 600px;
+      background: var(--verde-claro);
+      border-radius: 50%;
+      top: -200px; right: -200px;
+      opacity: 0.3;
+    }
+
+    #tela-inicio::after {
+      content: '';
+      position: absolute;
+      width: 400px; height: 400px;
+      background: var(--amarelo);
+      border-radius: 50%;
+      bottom: -150px; left: -100px;
+      opacity: 0.2;
+    }
+
+    .inicio-conteudo {
+      text-align: center;
+      z-index: 1;
+      animation: fadeUp 0.8s ease;
+      padding: 24px;
+    }
+
+    .logo-icone {
+      font-size: 72px;
+      margin-bottom: 16px;
+      display: block;
+      animation: bounce 2s infinite;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .logo-nome {
+      font-family: 'Syne', sans-serif;
+      font-size: 52px;
+      font-weight: 800;
+      color: var(--branco);
+      letter-spacing: -2px;
+      line-height: 1;
+    }
+
+    .logo-nome span { color: var(--amarelo); }
+
+    .logo-subtitulo {
+      color: rgba(255,255,255,0.85);
+      font-size: 16px;
+      margin-top: 8px;
+      margin-bottom: 48px;
+      font-weight: 300;
+      max-width: 320px;
+    }
+
+    .btn-comecar {
+      background: var(--amarelo);
+      color: var(--cinza);
+      border: none;
+      padding: 18px 52px;
+      font-family: 'Syne', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      border-radius: 100px;
+      cursor: pointer;
+      transition: all var(--transicao);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+    }
+
+    .btn-comecar:hover, .btn-comecar:focus-visible {
+      transform: translateY(-3px) scale(1.03);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+    }
+
+    /* TELA LOGIN */
+    #tela-login {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: var(--creme);
+    }
+
+    .login-card {
+      background: var(--branco);
+      border-radius: 24px;
+      padding: 40px 36px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.08);
+      animation: fadeUp 0.5s ease;
+    }
+
+    .login-titulo {
+      font-family: 'Syne', sans-serif;
+      font-size: 28px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .login-sub {
+      color: var(--cinza-claro);
+      font-size: 14px;
+      margin-bottom: 32px;
+    }
+
+    .abas-login {
+      display: flex;
+      background: #f5f5f5;
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 28px;
+      gap: 4px;
+    }
+
+    .aba-btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      background: transparent;
+      border-radius: 9px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transicao);
+      color: var(--cinza-claro);
+    }
+
+    .aba-btn[aria-selected="true"] {
+      background: var(--branco);
+      color: var(--cinza);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .form-grupo { margin-bottom: 16px; }
+
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 6px;
+      color: var(--cinza-medio);
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 13px 16px;
+      border: 2px solid var(--cinza-borda);
+      border-radius: 12px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      outline: none;
+      transition: border var(--transicao);
+      background: #fafafa;
+      color: var(--cinza);
+    }
+
+    .form-input:focus { border-color: var(--verde-claro); background: var(--branco); }
+    .form-input[aria-invalid="true"] { border-color: var(--vermelho); }
+
+    .form-hint {
+      display: block;
+      font-size: 12px;
+      color: var(--cinza-claro);
+      margin-top: 4px;
+    }
+
+    .form-erro {
+      color: var(--vermelho);
+      font-size: 12px;
+      margin-top: 4px;
+      display: none;
+    }
+
+    .form-erro.visivel { display: block; }
+
+    .btn-primario {
+      width: 100%;
+      padding: 14px;
+      background: var(--verde);
+      color: var(--branco);
+      border: none;
+      border-radius: 12px;
+      font-family: 'Syne', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: all var(--transicao);
+    }
+
+    .btn-primario:hover, .btn-primario:focus-visible {
+      background: var(--verde-claro);
+      transform: translateY(-1px);
+    }
+
+    .btn-primario:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .divisor {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 24px 0;
+      color: #bbb;
+      font-size: 13px;
+    }
+
+    .divisor::before, .divisor::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--cinza-borda);
+    }
+
+    .btn-social {
+      width: 100%;
+      padding: 13px;
+      border: 2px solid var(--cinza-borda);
+      border-radius: 12px;
+      background: var(--branco);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      transition: all var(--transicao);
+      color: var(--cinza);
+    }
+
+    .btn-social:hover, .btn-social:focus-visible {
+      background: #fafafa;
+      border-color: #ccc;
+    }
+
+    .btn-convidado {
+      width: 100%;
+      padding: 12px;
+      background: transparent;
+      border: none;
+      color: var(--cinza-claro);
+      font-size: 13px;
+      cursor: pointer;
+      margin-top: 8px;
+      text-decoration: underline;
+    }
+
+    /* TELA APP */
+    #tela-app {
+      flex-direction: column;
+      background: var(--creme);
+    }
+
+    .header-app {
+      background: var(--verde);
+      padding: 20px 24px 28px;
+      position: relative;
+    }
+
+    .header-topo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .header-logo {
+      font-family: 'Syne', sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--branco);
+    }
+
+    .header-logo span { color: var(--amarelo); }
+
+    .header-acoes {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-header {
+      width: 40px; height: 40px;
+      background: rgba(255,255,255,0.15);
+      border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 18px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all var(--transicao);
+      color: white;
+      position: relative;
+    }
+
+    .btn-header:hover, .btn-header:focus-visible {
+      background: rgba(255,255,255,0.25);
+    }
+
+    .btn-header .badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      background: var(--amarelo);
+      color: var(--cinza);
+      font-size: 10px;
+      font-weight: 700;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--verde);
+    }
+
+    .header-saudacao {
+      color: rgba(255,255,255,0.85);
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .header-titulo {
+      font-family: 'Syne', sans-serif;
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--branco);
+    }
+
+    .status-conexao {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: rgba(255,255,255,0.85);
+      margin-top: 8px;
+      background: rgba(255,255,255,0.1);
+      padding: 4px 10px;
+      border-radius: 100px;
+    }
+
+    .status-conexao .ponto {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--verde-neon);
+    }
+
+    .status-conexao.offline .ponto {
+      background: var(--laranja);
+    }
+
+    .barra-adicionar {
+      background: var(--branco);
+      margin: -16px 16px 0;
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      gap: 8px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+      position: relative;
+      z-index: 10;
+    }
+
+    .input-item {
+      flex: 1;
+      border: none;
+      outline: none;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      padding: 4px 8px;
+      background: transparent;
+      color: var(--cinza);
+      min-width: 0;
+    }
+
+    .btn-adicionar {
+      background: var(--verde);
+      color: var(--branco);
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all var(--transicao);
+      white-space: nowrap;
+    }
+
+    .btn-adicionar:hover, .btn-adicionar:focus-visible {
+      background: var(--verde-claro);
+    }
+
+    .app-corpo {
+      flex: 1;
+      padding: 24px 16px 80px;
+      overflow-y: auto;
+    }
+
+    .progresso-card {
+      background: var(--verde);
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .progresso-texto { flex: 1; min-width: 0; }
+    .progresso-label { color: rgba(255,255,255,0.85); font-size: 12px; }
+    .progresso-valor { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: var(--branco); }
+
+    .progresso-barra-fundo {
+      height: 8px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 100px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .progresso-barra {
+      height: 100%;
+      background: var(--amarelo);
+      border-radius: 100px;
+      transition: width 0.5s ease;
+    }
+
+    .progresso-emoji { font-size: 36px; }
+
+    .presenca-card {
+      background: var(--branco);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      border-left: 4px solid var(--verde-neon);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+
+    .presenca-avatares { display: flex; }
+
+    .presenca-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid var(--branco);
+      background: var(--verde-claro);
+      color: var(--branco);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      margin-left: -8px;
+    }
+
+    .presenca-avatar:first-child { margin-left: 0; }
+
+    .presenca-texto {
+      flex: 1;
+      color: var(--cinza-medio);
+    }
+
+    .filtro-categorias {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      scrollbar-width: none;
+    }
+
+    .filtro-categorias::-webkit-scrollbar { display: none; }
+
+    .chip-categoria {
+      background: var(--branco);
+      border: 2px solid var(--cinza-borda);
+      border-radius: 100px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all var(--transicao);
+      color: var(--cinza);
+      font-family: inherit;
+    }
+
+    .chip-categoria:hover, .chip-categoria:focus-visible {
+      border-color: var(--verde-neon);
+    }
+
+    .chip-categoria[aria-pressed="true"] {
+      background: var(--verde);
+      color: var(--branco);
+      border-color: var(--verde);
+    }
+
+    .total-estimado {
+      background: var(--amarelo);
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .total-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--cinza);
+    }
+
+    .total-valor {
+      font-family: 'Syne', sans-serif;
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--cinza);
+    }
+
+    .sync-indicator {
+      background: rgba(45, 106, 79, 0.12);
+      border-radius: 12px;
+      padding: 10px 16px;
+      margin-bottom: 16px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--verde);
+    }
+
+    .sync-indicator.visivel { display: flex; }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--verde);
+      border-radius: 50%;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.3); }
+    }
+
+    .secao-titulo {
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--cinza-medio);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .lista-vazia {
+      text-align: center;
+      padding: 60px 20px;
+      color: #bbb;
+    }
+
+    .lista-vazia-icone { font-size: 56px; margin-bottom: 12px; }
+    .lista-vazia-texto { font-size: 15px; line-height: 1.5; }
+
+    .item-lista {
+      background: var(--branco);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      transition: all 0.3s ease;
+      cursor: pointer;
+      border: 2px solid transparent;
+      animation: fadeIn 0.3s ease;
+      position: relative;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .item-lista:hover { border-color: var(--verde-neon); }
+    .item-lista:focus-visible { border-color: var(--verde); }
+
+    .item-lista.marcado {
+      background: var(--verde-suave);
+      border-color: var(--verde-neon);
+    }
+
+    .item-lista.marcado .item-nome {
+      text-decoration: line-through;
+      color: var(--cinza-claro);
+    }
+
+    .item-lista.recem-atualizado {
+      animation: highlight 1.5s ease;
+    }
+
+    @keyframes highlight {
+      0% { background: var(--amarelo); }
+      100% { background: var(--branco); }
+    }
+
+    .item-check {
+      width: 26px; height: 26px;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      font-size: 14px;
+      transition: all var(--transicao);
+    }
+
+    .item-lista.marcado .item-check {
+      background: var(--verde-claro);
+      border-color: var(--verde-claro);
+      color: var(--branco);
+    }
+
+    .item-conteudo { flex: 1; min-width: 0; }
+
+    .item-nome {
+      font-size: 16px;
+      font-weight: 500;
+      transition: all var(--transicao);
+      margin-bottom: 4px;
+      word-break: break-word;
+    }
+
+    .item-detalhes {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .item-categoria {
+      font-size: 11px;
+      color: var(--cinza-claro);
+      background: #f5f5f5;
+      padding: 3px 8px;
+      border-radius: 100px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .item-preco {
+      font-size: 12px;
+      color: var(--verde);
+      font-weight: 600;
+      padding: 3px 8px;
+      background: var(--verde-suave);
+      border-radius: 100px;
+    }
+
+    .item-autor {
+      font-size: 10px;
+      color: var(--cinza-claro);
+      font-style: italic;
+    }
+
+    .item-acoes { display: flex; gap: 4px; }
+
+    .btn-icone {
+      background: none;
+      border: none;
+      color: #ccc;
+      cursor: pointer;
+      font-size: 16px;
+      padding: 6px;
+      border-radius: 8px;
+      transition: all var(--transicao);
+      line-height: 1;
+    }
+
+    .btn-icone:hover, .btn-icone:focus-visible {
+      background: #f5f5f5;
+      color: var(--cinza-medio);
+    }
+
+    .btn-icone.editar:hover, .btn-icone.editar:focus-visible { color: var(--azul); }
+    .btn-icone.remover:hover, .btn-icone.remover:focus-visible { color: var(--vermelho); }
+
+    .secao-concluidos { margin-top: 24px; }
+
+    .btn-limpar {
+      width: 100%;
+      padding: 14px;
+      background: transparent;
+      border: 2px dashed #ddd;
+      border-radius: 14px;
+      color: var(--cinza-claro);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      cursor: pointer;
+      margin-top: 16px;
+      transition: all var(--transicao);
+    }
+
+    .btn-limpar:hover, .btn-limpar:focus-visible {
+      border-color: var(--laranja);
+      color: var(--laranja);
+    }
+
+    /* MODAL */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+
+    .modal-overlay.ativo { display: flex; }
+
+    .modal-conteudo {
+      background: var(--branco);
+      border-radius: 24px;
+      padding: 32px;
+      width: 100%;
+      max-width: 450px;
+      max-height: 90vh;
+      overflow-y: auto;
+      animation: modalIn 0.3s ease;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .modal-titulo {
+      font-family: 'Syne', sans-serif;
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .modal-descricao {
+      color: var(--cinza-claro);
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+
+    .codigo-compartilhar {
+      background: #f5f5f5;
+      border: 2px dashed var(--verde);
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .codigo-texto {
+      font-family: 'Courier New', monospace;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--verde);
+      letter-spacing: 6px;
+    }
+
+    .codigo-instrucao {
+      font-size: 12px;
+      color: var(--cinza-claro);
+      margin-top: 8px;
+    }
+
+    .btn-fechar-modal {
+      width: 100%;
+      padding: 14px;
+      background: transparent;
+      color: var(--cinza-claro);
+      border: none;
+      border-radius: 12px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .lista-colaboradores { margin-top: 16px; }
+
+    .colaboradores-titulo {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--cinza-claro);
+      margin-bottom: 8px;
+    }
+
+    .colaborador-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      background: #f9f9f9;
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+
+    .colaborador-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--verde-claro);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+      position: relative;
+    }
+
+    .colaborador-avatar.online::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 10px;
+      height: 10px;
+      background: var(--verde-neon);
+      border: 2px solid var(--branco);
+      border-radius: 50%;
+    }
+
+    .colaborador-nome { flex: 1; font-weight: 500; font-size: 14px; }
+
+    .colaborador-badge {
+      font-size: 11px;
+      background: var(--amarelo);
+      color: var(--cinza);
+      padding: 3px 8px;
+      border-radius: 100px;
+      font-weight: 600;
+    }
+
+    .confirmacao-icone {
+      font-size: 48px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .confirmacao-botoes {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .btn-confirmar-acao {
+      flex: 1;
+      padding: 14px;
+      background: var(--vermelho);
+      color: var(--branco);
+      border: none;
+      border-radius: 12px;
+      font-family: 'Syne', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all var(--transicao);
+    }
+
+    .btn-confirmar-acao:hover, .btn-confirmar-acao:focus-visible {
+      filter: brightness(1.1);
+    }
+
+    .btn-cancelar-acao {
+      flex: 1;
+      padding: 14px;
+      background: #f5f5f5;
+      color: var(--cinza);
+      border: none;
+      border-radius: 12px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .historico-item {
+      display: flex;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--cinza-borda);
+      font-size: 13px;
+    }
+
+    .historico-item:last-child { border-bottom: none; }
+
+    .historico-icone { font-size: 18px; flex-shrink: 0; }
+    .historico-conteudo { flex: 1; min-width: 0; }
+
+    .historico-acao {
+      color: var(--cinza);
+      margin-bottom: 2px;
+    }
+
+    .historico-meta {
+      color: var(--cinza-claro);
+      font-size: 11px;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--cinza);
+      color: var(--branco);
+      padding: 12px 24px;
+      border-radius: 100px;
+      font-size: 14px;
+      font-weight: 500;
+      transition: transform 0.3s ease;
+      z-index: 999;
+      max-width: 90%;
+      text-align: center;
+    }
+
+    .toast.visivel { transform: translateX(-50%) translateY(0); }
+
+    .loading-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      z-index: 2000;
+    }
+
+    .loading-overlay.visivel { display: flex; }
+
+    .loading-spinner {
+      width: 50px;
+      height: 50px;
+      border: 4px solid rgba(255,255,255,0.3);
+      border-top-color: var(--amarelo);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-text {
+      color: white;
+      margin-top: 16px;
+      font-size: 14px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .btn-instalar {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--verde);
+      color: var(--branco);
+      border: none;
+      padding: 12px 20px;
+      border-radius: 100px;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      display: none;
+      align-items: center;
+      gap: 8px;
+      z-index: 100;
+    }
+
+    .btn-instalar.visivel { display: flex; }
+
+    @media (max-width: 400px) {
+      .logo-nome { font-size: 40px; }
+      .header-titulo { font-size: 22px; }
+      .login-card { padding: 28px 24px; }
+      .modal-conteudo { padding: 24px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<a href="#conteudo-principal" class="skip-link">Pular para o conteúdo principal</a>
+
+<!-- TELA 1: INÍCIO -->
+<div id="tela-inicio" class="tela ativa" role="region" aria-label="Boas-vindas">
+  <div class="inicio-conteudo">
+    <span class="logo-icone" aria-hidden="true">🛒</span>
+    <h1 class="logo-nome">Lista<span>Fácil</span></h1>
+    <p class="logo-subtitulo">Suas compras organizadas e compartilhadas em tempo real</p>
+    <button class="btn-comecar" type="button" onclick="App.navegacao.irParaLogin()" aria-label="Começar a usar o ListaFácil">Começar agora →</button>
+  </div>
+</div>
+
+<!-- TELA 2: LOGIN -->
+<div id="tela-login" class="tela" role="region" aria-label="Autenticação">
+  <div class="login-card">
+    <h2 class="login-titulo">Bem-vindo! 👋</h2>
+    <p class="login-sub">Entre ou crie sua conta para sincronizar suas listas</p>
+
+    <div class="abas-login" role="tablist" aria-label="Opções de acesso">
+      <button class="aba-btn" type="button" id="aba-entrar" role="tab" aria-selected="true" aria-controls="form-entrar" onclick="App.auth.trocarAba('entrar')">Entrar</button>
+      <button class="aba-btn" type="button" id="aba-cadastro" role="tab" aria-selected="false" aria-controls="form-cadastro" onclick="App.auth.trocarAba('cadastro')">Cadastrar</button>
+    </div>
+
+    <form id="form-entrar" role="tabpanel" aria-labelledby="aba-entrar" onsubmit="App.auth.fazerLogin(event)" novalidate>
+      <div class="form-grupo">
+        <label class="form-label" for="login-email">E-mail</label>
+        <input type="email" class="form-input" id="login-email" placeholder="seu@email.com" required autocomplete="email" aria-describedby="erro-login-email">
+        <span class="form-erro" id="erro-login-email" role="alert"></span>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label" for="login-senha">Senha</label>
+        <input type="password" class="form-input" id="login-senha" placeholder="••••••••" required minlength="6" autocomplete="current-password" aria-describedby="erro-login-senha">
+        <span class="form-erro" id="erro-login-senha" role="alert"></span>
+      </div>
+      <button type="submit" class="btn-primario">Entrar →</button>
+    </form>
+
+    <form id="form-cadastro" role="tabpanel" aria-labelledby="aba-cadastro" style="display:none" onsubmit="App.auth.fazerCadastro(event)" novalidate>
+      <div class="form-grupo">
+        <label class="form-label" for="cad-nome">Nome completo</label>
+        <input type="text" class="form-input" id="cad-nome" placeholder="Seu nome" required minlength="3" autocomplete="name" aria-describedby="erro-cad-nome">
+        <span class="form-erro" id="erro-cad-nome" role="alert"></span>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label" for="cad-email">E-mail</label>
+        <input type="email" class="form-input" id="cad-email" placeholder="seu@email.com" required autocomplete="email" aria-describedby="erro-cad-email">
+        <span class="form-erro" id="erro-cad-email" role="alert"></span>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label" for="cad-senha">Senha</label>
+        <input type="password" class="form-input" id="cad-senha" placeholder="Mínimo 6 caracteres" required minlength="6" autocomplete="new-password" aria-describedby="hint-cad-senha erro-cad-senha">
+        <small class="form-hint" id="hint-cad-senha">Use letras, números e símbolos para maior segurança</small>
+        <span class="form-erro" id="erro-cad-senha" role="alert"></span>
+      </div>
+      <button type="submit" class="btn-primario">Criar conta →</button>
+    </form>
+
+    <div class="divisor" aria-hidden="true">ou continue com</div>
+
+    <button class="btn-social" type="button" onclick="App.auth.loginSocial('Google')" aria-label="Continuar com Google">
+      <span aria-hidden="true">🔵</span> Continuar com Google
+    </button>
+
+    <button class="btn-convidado" type="button" onclick="App.auth.entrarComoConvidado()" aria-label="Entrar como visitante, dados temporários">
+      Entrar como visitante (dados temporários)
+    </button>
+  </div>
+</div>
+
+<!-- TELA 3: APP -->
+<div id="tela-app" class="tela">
+  <header class="header-app" role="banner">
+    <div class="header-topo">
+      <div class="header-logo" aria-label="ListaFácil">Lista<span>Fácil</span></div>
+      <nav class="header-acoes" aria-label="Ações principais">
+        <button class="btn-header" type="button" onclick="App.compartilhamento.abrirModal()" aria-label="Compartilhar lista" title="Compartilhar">
+          <span aria-hidden="true">🔗</span>
+        </button>
+        <button class="btn-header" type="button" onclick="App.historico.abrirModal()" aria-label="Ver histórico de alterações" title="Histórico">
+          <span aria-hidden="true">📜</span>
+          <span class="badge" id="historico-badge" style="display:none">0</span>
+        </button>
+        <button class="btn-header" type="button" onclick="App.exportacao.exportarLista()" aria-label="Exportar lista como arquivo" title="Exportar">
+          <span aria-hidden="true">📥</span>
+        </button>
+        <!-- Novo botão de importar -->
+        <button class="btn-header" type="button" onclick="App.exportacao.importarLista()" aria-label="Importar lista de arquivo" title="Importar">
+          <span aria-hidden="true">📤</span>
+        </button>
+        <button class="btn-header" type="button" onclick="App.auth.confirmarSair()" aria-label="Sair da conta" title="Sair">
+          <span aria-hidden="true">👤</span>
+        </button>
+      </nav>
+    </div>
+    <div class="header-saudacao" id="header-saudacao">Olá! Pronto para as compras?</div>
+    <h1 class="header-titulo">Minha Lista 🛒</h1>
+    <div class="status-conexao" id="status-conexao" aria-live="polite">
+      <span class="ponto" aria-hidden="true"></span>
+      <span class="status-texto">Online</span>
+    </div>
+  </header>
+
+  <div class="barra-adicionar" role="search">
+    <label for="input-novo-item" class="sr-only">Nome do novo item</label>
+    <input type="text" class="input-item" id="input-novo-item"
+           placeholder="Adicionar item... (ex: Arroz 2kg)" maxlength="100"
+           onkeydown="if(event.key==='Enter'){event.preventDefault(); if(this.value.trim()) App.itens.abrirModalAdicionar();}">
+    <button class="btn-adicionar" type="button" onclick="App.itens.abrirModalAdicionar()">+ Adicionar</button>
+  </div>
+
+  <main class="app-corpo" id="conteudo-principal">
+    <div class="progresso-card" id="card-progresso" style="display:none" role="region" aria-label="Progresso da lista">
+      <div class="progresso-texto">
+        <div class="progresso-label">Progresso da lista</div>
+        <div class="progresso-valor" id="progresso-valor" aria-live="polite">0 de 0 itens</div>
+        <div class="progresso-barra-fundo" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progresso-barra-container">
+          <div class="progresso-barra" id="progresso-barra" style="width:0%"></div>
+        </div>
+      </div>
+      <div class="progresso-emoji" id="progresso-emoji" aria-hidden="true">🛍️</div>
+    </div>
+
+    <div class="presenca-card" id="presenca-card" style="display:none" role="status" aria-live="polite">
+      <div class="presenca-avatares" id="presenca-avatares"></div>
+      <div class="presenca-texto" id="presenca-texto">Você está sozinho na lista</div>
+    </div>
+
+    <div class="filtro-categorias" id="filtro-categorias" style="display:none" role="group" aria-label="Filtrar por categoria"></div>
+
+    <div class="total-estimado" id="total-estimado" style="display:none" role="region" aria-label="Total estimado">
+      <div class="total-label">💰 Total estimado</div>
+      <div class="total-valor" id="total-valor">R$ 0,00</div>
+    </div>
+
+    <div class="sync-indicator" id="sync-indicator" role="status" aria-live="polite">
+      <span class="sync-dot" aria-hidden="true"></span>
+      <span class="sync-text">Sincronizando alterações...</span>
+    </div>
+
+    <section id="secao-pendentes" aria-label="Itens pendentes">
+      <!-- Mensagem de lista vazia (geral) -->
+      <div class="lista-vazia" id="lista-vazia">
+        <div class="lista-vazia-icone" aria-hidden="true">🛒</div>
+        <div class="lista-vazia-texto">Sua lista está vazia.<br>Adicione o primeiro item acima!</div>
+      </div>
+      <!-- Nova mensagem para categoria vazia -->
+      <div class="lista-vazia" id="lista-vazia-categoria" style="display:none">
+        <div class="lista-vazia-icone" aria-hidden="true">🔍</div>
+        <div class="lista-vazia-texto">Nenhum item nesta categoria</div>
+      </div>
+      <div id="lista-itens" role="list"></div>
+    </section>
+
+    <section class="secao-concluidos" id="secao-concluidos" style="display:none" aria-label="Itens no carrinho">
+      <h2 class="secao-titulo">✅ No carrinho</h2>
+      <div id="lista-marcados" role="list"></div>
+      <button class="btn-limpar" type="button" onclick="App.itens.confirmarLimparMarcados()">🗑️ Remover itens do carrinho</button>
+    </section>
+  </main>
+</div>
+
+<!-- MODAL: COMPARTILHAR -->
+<div class="modal-overlay" id="modal-compartilhar" role="dialog" aria-modal="true" aria-labelledby="titulo-compartilhar" aria-hidden="true">
+  <div class="modal-conteudo">
+    <h2 class="modal-titulo" id="titulo-compartilhar">🔗 Compartilhar Lista</h2>
+    <p class="modal-descricao">Compartilhe sua lista com familiares e amigos. Abra essa mesma URL em outra aba para ver a colaboração em tempo real!</p>
+
+    <div class="codigo-compartilhar">
+      <div class="codigo-texto" id="codigo-compartilhar-texto" aria-label="Código da lista">ABC123</div>
+      <div class="codigo-instrucao">Compartilhe este código</div>
+    </div>
+
+    <button class="btn-primario" type="button" onclick="App.compartilhamento.copiarCodigo()">📋 Copiar código</button>
+
+    <div class="lista-colaboradores">
+      <div class="colaboradores-titulo">👥 Colaboradores</div>
+      <div id="colaboradores-conteudo"></div>
+    </div>
+
+    <div class="form-grupo" style="margin-top: 24px;">
+      <label class="form-label" for="input-codigo-entrar">Tem um código? Entre em uma lista:</label>
+      <div style="display: flex; gap: 8px;">
+        <input type="text" class="form-input" id="input-codigo-entrar" placeholder="Digite o código" maxlength="6" style="flex: 1; text-transform: uppercase;">
+        <button class="btn-adicionar" type="button" onclick="App.compartilhamento.entrarNaLista()">Entrar</button>
+      </div>
+    </div>
+
+    <button class="btn-fechar-modal" type="button" onclick="App.ui.fecharModal('modal-compartilhar')">Fechar</button>
+  </div>
+</div>
+
+<!-- MODAL: ADICIONAR/EDITAR ITEM -->
+<div class="modal-overlay" id="modal-adicionar-item" role="dialog" aria-modal="true" aria-labelledby="modal-item-titulo" aria-hidden="true">
+  <div class="modal-conteudo">
+    <h2 class="modal-titulo" id="modal-item-titulo">➕ Adicionar Item</h2>
+    <p class="modal-descricao" id="modal-item-descricao">Adicione um novo item à sua lista</p>
+
+    <form onsubmit="App.itens.confirmarAdicionar(event)" novalidate>
+      <div class="form-grupo">
+        <label class="form-label" for="modal-nome-item">Nome do item *</label>
+        <input type="text" class="form-input" id="modal-nome-item" placeholder="Ex: Arroz 2kg" required maxlength="100">
+      </div>
+      <div class="form-grupo">
+        <label class="form-label" for="modal-categoria-item">Categoria *</label>
+        <select class="form-input" id="modal-categoria-item" required>
+          <option value="">Selecione...</option>
+          <option value="frutas">🍎 Frutas</option>
+          <option value="verduras">🥬 Verduras e Legumes</option>
+          <option value="carnes">🥩 Carnes e Peixes</option>
+          <option value="laticinios">🥛 Laticínios</option>
+          <option value="padaria">🍞 Padaria</option>
+          <option value="bebidas">🥤 Bebidas</option>
+          <option value="limpeza">🧼 Limpeza</option>
+          <option value="higiene">🧴 Higiene</option>
+          <option value="outros">📦 Outros</option>
+        </select>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label" for="modal-preco-item">Preço estimado (opcional)</label>
+        <!-- Alterado: step="any" e inputmode="decimal", com listener para vírgula -->
+        <input type="number" class="form-input" id="modal-preco-item" placeholder="0.00" step="any" min="0" inputmode="decimal" oninput="this.value = this.value.replace(',', '.')">
+        <small class="form-hint">Ex: 12,50 (use vírgula ou ponto)</small>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label" for="modal-quantidade-item">Quantidade (opcional)</label>
+        <input type="text" class="form-input" id="modal-quantidade-item" placeholder="Ex: 2kg, 500ml" maxlength="20">
+      </div>
+      <button type="submit" class="btn-primario" id="btn-confirmar-item">✓ Adicionar item</button>
+      <button type="button" class="btn-fechar-modal" onclick="App.ui.fecharModal('modal-adicionar-item')">Cancelar</button>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: HISTÓRICO -->
+<div class="modal-overlay" id="modal-historico" role="dialog" aria-modal="true" aria-labelledby="titulo-historico" aria-hidden="true">
+  <div class="modal-conteudo">
+    <h2 class="modal-titulo" id="titulo-historico">📜 Histórico de Alterações</h2>
+    <p class="modal-descricao">Veja quem fez o quê e quando</p>
+    <div id="historico-conteudo" style="max-height: 400px; overflow-y: auto;"></div>
+    <button class="btn-fechar-modal" type="button" onclick="App.ui.fecharModal('modal-historico')">Fechar</button>
+  </div>
+</div>
+
+<!-- MODAL: CONFIRMAÇÃO GENÉRICA -->
+<div class="modal-overlay" id="modal-confirmacao" role="alertdialog" aria-modal="true" aria-labelledby="confirmacao-titulo" aria-describedby="confirmacao-mensagem" aria-hidden="true">
+  <div class="modal-conteudo">
+    <div class="confirmacao-icone" id="confirmacao-icone" aria-hidden="true">⚠️</div>
+    <h2 class="modal-titulo" id="confirmacao-titulo" style="text-align: center;">Confirmar ação</h2>
+    <p class="modal-descricao" id="confirmacao-mensagem" style="text-align: center;">Tem certeza?</p>
+    <div class="confirmacao-botoes">
+      <button class="btn-cancelar-acao" type="button" id="btn-cancelar-confirmacao">Cancelar</button>
+      <button class="btn-confirmar-acao" type="button" id="btn-confirmar-confirmacao">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Input file oculto para importar JSON -->
+<input type="file" id="input-importar" accept=".json" style="display:none" onchange="App.exportacao.processarImportacao(event)">
+
+<button class="btn-instalar" id="btn-instalar" type="button" onclick="App.pwa.instalar()">
+  <span aria-hidden="true">📱</span> Instalar app
+</button>
+
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+<div class="loading-overlay" id="loading-overlay" role="status" aria-live="polite">
+  <div class="loading-spinner" aria-hidden="true"></div>
+  <p class="loading-text">Carregando...</p>
+</div>
+
+<script>
+/* ==========================================================================
+   ListaFácil v3.0 — Lista de Compras Colaborativa
+   ==========================================================================
+   Arquitetura modular com:
+   - Store reativo centralizado
+   - Sincronização entre abas via BroadcastChannel + storage event
+   - Persistência local em localStorage
+   - PWA (Service Worker + Manifest inline)
+   - Acessibilidade (ARIA, navegação por teclado, focus trap)
+   ========================================================================== */
+
+const CONFIG = {
+  APP_NAME: 'ListaFácil',
+  VERSION: '3.1.0',
+  STORAGE_KEY_PREFIX: 'listafacil_v3_',
+  SHARED_STORAGE_KEY: 'listafacil_shared_',
+  PRESENCE_KEY: 'listafacil_presence_',
+  CHANNEL_PREFIX: 'listafacil_ch_',
+  MAX_ITENS: 500,
+  MAX_NOME_ITEM: 100,
+  MAX_HISTORICO: 50,
+  CODIGO_LENGTH: 6,
+  TOAST_DURATION: 2500,
+  PRESENCE_INTERVAL: 5000,
+  PRESENCE_TIMEOUT: 15000
+};
+
+const CATEGORIAS = {
+  frutas: { emoji: '🍎', nome: 'Frutas', ordem: 1 },
+  verduras: { emoji: '🥬', nome: 'Verduras e Legumes', ordem: 2 },
+  carnes: { emoji: '🥩', nome: 'Carnes e Peixes', ordem: 3 },
+  laticinios: { emoji: '🥛', nome: 'Laticínios', ordem: 4 },
+  padaria: { emoji: '🍞', nome: 'Padaria', ordem: 5 },
+  bebidas: { emoji: '🥤', nome: 'Bebidas', ordem: 6 },
+  limpeza: { emoji: '🧼', nome: 'Limpeza', ordem: 7 },
+  higiene: { emoji: '🧴', nome: 'Higiene', ordem: 8 },
+  outros: { emoji: '📦', nome: 'Outros', ordem: 9 }
+};
+
+/* ==========================================================================
+   Utils
+   ========================================================================== */
+const Utils = {
+  uuid() {
+    if (crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+      const r = Math.random() * 16 | 0;
+      const v = c === 'x' ? r : (r & 0x3 | 0x8);
+      return v.toString(16);
+    });
+  },
+  agora() {
+    return new Date().toISOString();
+  },
+  tempoRelativo(iso) {
+    const ms = Date.now() - new Date(iso).getTime();
+    const s = Math.floor(ms / 1000);
+    if (s < 60) return 'agora';
+    const m = Math.floor(s / 60);
+    if (m < 60) return `há ${m} min`;
+    const h = Math.floor(m / 60);
+    if (h < 24) return `há ${h}h`;
+    const d = Math.floor(h / 24);
+    return `há ${d}d`;
+  },
+  escapar(texto) {
+    return String(texto)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  },
+  validarEmail(email) {
+    // Regex melhorada: exige domínio com pelo menos 2 caracteres após o ponto
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+  },
+  debounce(fn, ms) {
+    let t;
+    return function(...args) {
+      clearTimeout(t);
+      t = setTimeout(() => fn.apply(this, args), ms);
+    };
+  }
+};
+
+/* ==========================================================================
+   Store reativo (padrão Pub/Sub)
+   ========================================================================== */
+const Store = {
+  state: {
+    usuario: null,
+    sessaoId: Utils.uuid(),
+    itens: [],
+    historico: [],
+    listaCompartilhada: {
+      codigo: null,
+      colaboradores: [],
+      ultimaSync: null
+    },
+    presenca: [],
+    ui: {
+      categoriaAtiva: 'todas',
+      itemEditando: null,
+      online: navigator.onLine
+    }
+  },
+  listeners: [],
+
+  setState(novoEstado) {
+    this.state = { ...this.state, ...novoEstado };
+    this.notificar();
+  },
+
+  atualizar(chave, valor) {
+    const caminho = chave.split('.');
+    let obj = this.state;
+    for (let i = 0; i < caminho.length - 1; i++) obj = obj[caminho[i]];
+    obj[caminho[caminho.length - 1]] = valor;
+    this.notificar();
+  },
+
+  subscribe(callback) {
+    this.listeners.push(callback);
+    return () => {
+      this.listeners = this.listeners.filter(l => l !== callback);
+    };
+  },
+
+  notificar() {
+    this.listeners.forEach(cb => cb(this.state));
+  }
+};
+
+/* ==========================================================================
+   Persistência local
+   ========================================================================== */
+const StorageManager = {
+  disponivel() {
+    try {
+      const t = '__test__';
+      localStorage.setItem(t, t);
+      localStorage.removeItem(t);
+      return true;
+    } catch { return false; }
+  },
+
+  chaveUsuario() {
+    const u = Store.state.usuario;
+    return CONFIG.STORAGE_KEY_PREFIX + (u?.email || 'guest');
+  },
+
+  chaveCompartilhada(codigo) {
+    return CONFIG.SHARED_STORAGE_KEY + codigo;
+  },
+
+  salvar() {
+    if (!this.disponivel()) {
+      UIModule.toast('Armazenamento local indisponível', 'erro');
+      return false;
+    }
+    try {
+      const dados = {
+        itens: Store.state.itens,
+        historico: Store.state.historico.slice(0, CONFIG.MAX_HISTORICO),
+        compartilhamento: Store.state.listaCompartilhada,
+        ultimaModificacao: Utils.agora(),
+        sessaoOrigem: Store.state.sessaoId
+      };
+      localStorage.setItem(this.chaveUsuario(), JSON.stringify(dados));
+
+      const codigo = Store.state.listaCompartilhada.codigo;
+      if (codigo) {
+        localStorage.setItem(this.chaveCompartilhada(codigo), JSON.stringify(dados));
+      }
+      return true;
+    } catch (e) {
+      console.error('Erro ao salvar:', e);
+      if (e.name === 'QuotaExceededError') {
+        UIModule.toast('Armazenamento cheio. Limpe itens antigos.', 'erro');
+      }
+      return false;
+    }
+  },
+
+  carregar() {
+    try {
+      const dados = localStorage.getItem(this.chaveUsuario());
+      if (!dados) return null;
+      return JSON.parse(dados);
+    } catch (e) {
+      console.error('Erro ao carregar:', e);
+      return null;
+    }
+  },
+
+  carregarCompartilhada(codigo) {
+    try {
+      const dados = localStorage.getItem(this.chaveCompartilhada(codigo));
+      if (!dados) return null;
+      return JSON.parse(dados);
+    } catch { return null; }
+  },
+
+  exportarJSON() {
+    return JSON.stringify({
+      nome_lista: 'Lista de Compras - ' + new Date().toLocaleDateString('pt-BR'),
+      usuario: Store.state.usuario?.nome || 'Visitante',
+      data_exportacao: Utils.agora(),
+      total_itens: Store.state.itens.length,
+      total_estimado: Store.state.itens.reduce((s, i) => s + (i.preco || 0), 0),
+      itens: Store.state.itens,
+      historico: Store.state.historico
+    }, null, 2);
+  }
+};
+
+/* ==========================================================================
+   SyncModule
+   ========================================================================== */
+const SyncModule = {
+  canal: null,
+  presencaInterval: null,
+
+  init() {
+    this.iniciarCanal();
+    this.iniciarStorageListener();
+    this.iniciarOnlineListener();
+  },
+
+  iniciarCanal() {
+    if (!('BroadcastChannel' in window)) return;
+    const codigo = Store.state.listaCompartilhada.codigo;
+    if (!codigo) return;
+    if (this.canal) this.canal.close();
+    this.canal = new BroadcastChannel(CONFIG.CHANNEL_PREFIX + codigo);
+    this.canal.onmessage = (event) => this.tratarMensagem(event.data);
+  },
+
+  iniciarStorageListener() {
+    window.addEventListener('storage', (e) => {
+      const codigo = Store.state.listaCompartilhada.codigo;
+      if (!codigo) return;
+      if (e.key === StorageManager.chaveCompartilhada(codigo) && e.newValue) {
+        try {
+          const dados = JSON.parse(e.newValue);
+          if (dados.sessaoOrigem !== Store.state.sessaoId) {
+            this.aplicarMudancaRemota(dados);
+          }
+        } catch (err) { console.error(err); }
+      }
+    });
+  },
+
+  iniciarOnlineListener() {
+    window.addEventListener('online', () => {
+      Store.atualizar('ui.online', true);
+      UIModule.atualizarStatusConexao();
+      UIModule.toast('Conexão restaurada', 'sucesso');
+    });
+    window.addEventListener('offline', () => {
+      Store.atualizar('ui.online', false);
+      UIModule.atualizarStatusConexao();
+      UIModule.toast('Você está offline. Mudanças serão salvas localmente.', 'aviso');
+    });
+  },
+
+  enviarMudanca(tipo, payload) {
+    if (!this.canal) return;
+    this.canal.postMessage({
+      tipo,
+      payload,
+      sessaoOrigem: Store.state.sessaoId,
+      usuario: Store.state.usuario?.nome || 'Anônimo',
+      timestamp: Utils.agora()
+    });
+  },
+
+  tratarMensagem(msg) {
+    if (msg.sessaoOrigem === Store.state.sessaoId) return;
+    switch (msg.tipo) {
+      case 'item_adicionado':
+      case 'item_atualizado':
+      case 'item_removido':
+      case 'lista_limpa':
+        this.recarregarDoStorage();
+        UIModule.mostrarSync();
+        break;
+      case 'presenca':
+        this.atualizarPresenca(msg);
+        break;
+    }
+  },
+
+  aplicarMudancaRemota(dados) {
+    const localUltima = StorageManager.carregar()?.ultimaModificacao;
+    if (!localUltima || new Date(dados.ultimaModificacao) >= new Date(localUltima)) {
+      Store.setState({
+        itens: dados.itens || [],
+        historico: dados.historico || [],
+        listaCompartilhada: dados.compartilhamento || Store.state.listaCompartilhada
+      });
+      UIModule.renderizar();
+      UIModule.mostrarSync();
+      UIModule.toast('🔄 Lista atualizada por outro colaborador', 'sucesso');
+    }
+  },
+
+  recarregarDoStorage() {
+    const codigo = Store.state.listaCompartilhada.codigo;
+    const dados = codigo
+      ? StorageManager.carregarCompartilhada(codigo)
+      : StorageManager.carregar();
+    if (dados) {
+      Store.setState({
+        itens: dados.itens || [],
+        historico: dados.historico || []
+      });
+      UIModule.renderizar();
+    }
+  },
+
+  iniciarPresenca() {
+    this.anunciarPresenca();
+    if (this.presencaInterval) clearInterval(this.presencaInterval);
+    this.presencaInterval = setInterval(() => {
+      this.anunciarPresenca();
+      this.limparPresencaAntiga();
+    }, CONFIG.PRESENCE_INTERVAL);
+    window.addEventListener('beforeunload', () => this.removerPresenca());
+  },
+
+  anunciarPresenca() {
+    const codigo = Store.state.listaCompartilhada.codigo;
+    if (!codigo) return;
+    const chave = CONFIG.PRESENCE_KEY + codigo;
+    try {
+      const presencaAtual = JSON.parse(localStorage.getItem(chave) || '[]');
+      const filtrada = presencaAtual.filter(p => p.sessaoId !== Store.state.sessaoId);
+      filtrada.push({
+        sessaoId: Store.state.sessaoId,
+        nome: Store.state.usuario?.nome || 'Anônimo',
+        timestamp: Utils.agora()
+      });
+      localStorage.setItem(chave, JSON.stringify(filtrada));
+      Store.setState({ presenca: filtrada });
+      UIModule.renderizarPresenca();
+    } catch (e) { console.error(e); }
+    this.enviarMudanca('presenca', { nome: Store.state.usuario?.nome });
+  },
+
+  limparPresencaAntiga() {
+    const codigo = Store.state.listaCompartilhada.codigo;
+    if (!codigo) return;
+    const chave = CONFIG.PRESENCE_KEY + codigo;
+    try {
+      const presenca = JSON.parse(localStorage.getItem(chave) || '[]');
+      const agora = Date.now();
+      const ativos = presenca.filter(p => {
+        return agora - new Date(p.timestamp).getTime() < CONFIG.PRESENCE_TIMEOUT;
+      });
+      if (ativos.length !== presenca.length) {
+        localStorage.setItem(chave, JSON.stringify(ativos));
+        Store.setState({ presenca: ativos });
+        UIModule.renderizarPresenca();
+      }
+    } catch (e) { console.error(e); }
+  },
+
+  atualizarPresenca(msg) {
+    const codigo = Store.state.listaCompartilhada.codigo;
+    if (!codigo) return;
+    try {
+      const presenca = JSON.parse(localStorage.getItem(CONFIG.PRESENCE_KEY + codigo) || '[]');
+      Store.setState({ presenca });
+      UIModule.renderizarPresenca();
+    } catch (e) { console.error(e); }
+  },
+
+  removerPresenca() {
+    const codigo = Store.state.listaCompartilhada.codigo;
+    if (!codigo) return;
+    const chave = CONFIG.PRESENCE_KEY + codigo;
+    try {
+      const presenca = JSON.parse(localStorage.getItem(chave) || '[]');
+      const filtrada = presenca.filter(p => p.sessaoId !== Store.state.sessaoId);
+      localStorage.setItem(chave, JSON.stringify(filtrada));
+    } catch (e) { console.error(e); }
+  }
+};
+
+/* ==========================================================================
+   AuthModule 
+   ========================================================================== */
+const AuthModule = {
+  trocarAba(aba) {
+    const ent = document.getElementById('form-entrar');
+    const cad = document.getElementById('form-cadastro');
+    const btnEnt = document.getElementById('aba-entrar');
+    const btnCad = document.getElementById('aba-cadastro');
+    ent.style.display = aba === 'entrar' ? 'block' : 'none';
+    cad.style.display = aba === 'cadastro' ? 'block' : 'none';
+    btnEnt.setAttribute('aria-selected', aba === 'entrar');
+    btnCad.setAttribute('aria-selected', aba === 'cadastro');
+  },
+
+  limparErros(prefixo) {
+    document.querySelectorAll(`[id^="erro-${prefixo}"]`).forEach(el => {
+      el.textContent = '';
+      el.classList.remove('visivel');
+    });
+    document.querySelectorAll(`#form-${prefixo} .form-input`).forEach(el => {
+      el.setAttribute('aria-invalid', 'false');
+    });
+  },
+
+  mostrarErro(idCampo, mensagem) {
+    const campo = document.getElementById(idCampo);
+    const erro = document.getElementById('erro-' + idCampo);
+    if (campo) campo.setAttribute('aria-invalid', 'true');
+    if (erro) {
+      erro.textContent = mensagem;
+      erro.classList.add('visivel');
+    }
+  },
+
+  fazerLogin(event) {
+    event.preventDefault();
+    this.limparErros('login');
+    const email = document.getElementById('login-email').value.trim();
+    const senha = document.getElementById('login-senha').value;
+
+    let ok = true;
+    if (!Utils.validarEmail(email)) {
+      this.mostrarErro('login-email', 'E-mail inválido');
+      ok = false;
+    }
+    if (senha.length < 6) {
+      this.mostrarErro('login-senha', 'Senha deve ter no mínimo 6 caracteres');
+      ok = false;
+    }
+    if (!ok) return;
+
+    UIModule.mostrarLoading('Autenticando...');
+    setTimeout(() => {
+      const nome = email.split('@')[0].replace(/[.\-_]/g, ' ');
+      this.entrarNoApp({ nome, email, tipo: 'regular' });
+      UIModule.esconderLoading();
+    }, 800);
+  },
+
+  fazerCadastro(event) {
+    event.preventDefault();
+    this.limparErros('cad');
+    const nome = document.getElementById('cad-nome').value.trim();
+    const email = document.getElementById('cad-email').value.trim();
+    const senha = document.getElementById('cad-senha').value;
+
+    let ok = true;
+    if (nome.length < 3) {
+      this.mostrarErro('cad-nome', 'Nome deve ter no mínimo 3 caracteres');
+      ok = false;
+    }
+    if (!Utils.validarEmail(email)) {
+      this.mostrarErro('cad-email', 'E-mail inválido');
+      ok = false;
+    }
+    if (senha.length < 6) {
+      this.mostrarErro('cad-senha', 'Senha deve ter no mínimo 6 caracteres');
+      ok = false;
+    }
+    if (!ok) return;
+
+    UIModule.mostrarLoading('Criando conta...');
+    setTimeout(() => {
+      this.entrarNoApp({ nome, email, tipo: 'regular' });
+      UIModule.esconderLoading();
+      UIModule.toast('Conta criada com sucesso! 🎉', 'sucesso');
+    }, 800);
+  },
+
+  loginSocial(plataforma) {
+    UIModule.mostrarLoading(`Conectando com ${plataforma}...`);
+    setTimeout(() => {
+      this.entrarNoApp({
+        nome: `Usuário ${plataforma}`,
+        email: `usuario@${plataforma.toLowerCase()}.com`,
+        tipo: 'social',
+        plataforma
+      });
+      UIModule.esconderLoading();
+    }, 1000);
+  },
+
+  entrarComoConvidado() {
+    this.entrarNoApp({ nome: 'Visitante', email: null, tipo: 'convidado' });
+    // Verificar se havia dados anteriores do visitante
+    const dados = StorageManager.carregar();
+    if (dados && dados.itens && dados.itens.length > 0) {
+      UIModule.toast('📋 Lista anterior carregada', 'aviso');
+    } else {
+      UIModule.toast('⚠️ Modo visitante: dados temporários', 'aviso');
+    }
+  },
+
+  entrarNoApp(usuario) {
+    Store.setState({ usuario });
+
+    const dados = StorageManager.carregar();
+    Store.setState({
+      itens: dados?.itens || [],
+      historico: dados?.historico || [],
+      listaCompartilhada: dados?.compartilhamento || {
+        codigo: null, colaboradores: [], ultimaSync: null
+      }
+    });
+
+    if (!Store.state.listaCompartilhada.codigo) {
+      App.compartilhamento.gerarCodigo();
+    }
+
+    SyncModule.iniciarCanal();
+    SyncModule.iniciarPresenca();
+
+    document.getElementById('header-saudacao').textContent = `Olá, ${usuario.nome}! 👋`;
+    App.navegacao.mostrarTela('tela-app');
+    UIModule.renderizar();
+    UIModule.atualizarStatusConexao();
+  },
+
+  confirmarSair() {
+    UIModule.confirmar({
+      titulo: 'Sair da conta?',
+      mensagem: 'Seus dados ficarão salvos localmente.',
+      icone: '👋',
+      textoConfirmar: 'Sair',
+      onConfirm: () => this.sair()
+    });
+  },
+
+  sair() {
+    StorageManager.salvar();
+    SyncModule.removerPresenca();
+    if (SyncModule.canal) SyncModule.canal.close();
+    if (SyncModule.presencaInterval) clearInterval(SyncModule.presencaInterval);
+
+    Store.setState({
+      usuario: null,
+      itens: [],
+      historico: [],
+      listaCompartilhada: { codigo: null, colaboradores: [], ultimaSync: null },
+      presenca: []
+    });
+    App.navegacao.mostrarTela('tela-inicio');
+    UIModule.toast('Até logo! 👋', 'sucesso');
+  }
+};
+
+/* ==========================================================================
+   ItensModule 
+   ========================================================================== */
+const ItensModule = {
+  registrarHistorico(acao, item, autor) {
+    const entry = {
+      id: Utils.uuid(),
+      acao,
+      itemNome: item?.nome || '',
+      autor: autor || Store.state.usuario?.nome || 'Anônimo',
+      timestamp: Utils.agora()
+    };
+    const historico = [entry, ...Store.state.historico].slice(0, CONFIG.MAX_HISTORICO);
+    Store.setState({ historico });
+    UIModule.atualizarBadgeHistorico();
+  },
+
+  abrirModalAdicionar() {
+    const textoRapido = document.getElementById('input-novo-item').value.trim();
+    document.getElementById('modal-nome-item').value = textoRapido || '';
+    document.getElementById('modal-categoria-item').value = '';
+    document.getElementById('modal-preco-item').value = '';
+    document.getElementById('modal-quantidade-item').value = '';
+    Store.atualizar('ui.itemEditando', null);
+    document.getElementById('modal-item-titulo').textContent = '➕ Adicionar Item';
+    document.getElementById('modal-item-descricao').textContent = 'Adicione um novo item à sua lista';
+    document.getElementById('btn-confirmar-item').textContent = '✓ Adicionar item';
+    UIModule.abrirModal('modal-adicionar-item');
+    setTimeout(() => document.getElementById('modal-nome-item').focus(), 100);
+  },
+
+  abrirModalEditar(id) {
+    const item = Store.state.itens.find(i => i.id === id);
+    if (!item) return;
+    document.getElementById('modal-nome-item').value = item.nome;
+    document.getElementById('modal-categoria-item').value = item.categoria;
+    document.getElementById('modal-preco-item').value = item.preco || '';
+    document.getElementById('modal-quantidade-item').value = item.quantidade || '';
+    Store.atualizar('ui.itemEditando', id);
+    document.getElementById('modal-item-titulo').textContent = '✏️ Editar Item';
+    document.getElementById('modal-item-descricao').textContent = 'Altere as informações do item';
+    document.getElementById('btn-confirmar-item').textContent = '✓ Salvar alterações';
+    UIModule.abrirModal('modal-adicionar-item');
+    setTimeout(() => document.getElementById('modal-nome-item').focus(), 100);
+  },
+
+  confirmarAdicionar(event) {
+    event.preventDefault();
+    const nome = document.getElementById('modal-nome-item').value.trim();
+    const categoria = document.getElementById('modal-categoria-item').value;
+    // Converte vírgula para ponto antes de parseFloat
+    let precoStr = document.getElementById('modal-preco-item').value.replace(',', '.');
+    const preco = parseFloat(precoStr) || 0;
+    const quantidade = document.getElementById('modal-quantidade-item').value.trim();
+
+    if (!nome) { UIModule.toast('Digite o nome do item', 'erro'); return; }
+    if (!categoria) { UIModule.toast('Selecione uma categoria', 'erro'); return; }
+    if (Store.state.itens.length >= CONFIG.MAX_ITENS && !Store.state.ui.itemEditando) {
+      UIModule.toast(`Limite de ${CONFIG.MAX_ITENS} itens atingido`, 'erro');
+      return;
+    }
+
+    const idEditando = Store.state.ui.itemEditando;
+    if (idEditando) {
+      const itens = Store.state.itens.map(item => {
+        if (item.id === idEditando) {
+          const atualizado = {
+            ...item, nome, categoria, preco, quantidade,
+            atualizadoPor: Store.state.usuario?.nome || 'Anônimo',
+            atualizadoEm: Utils.agora()
+          };
+          this.registrarHistorico('editou', atualizado);
+          return atualizado;
+        }
+        return item;
+      });
+      Store.setState({ itens });
+      SyncModule.enviarMudanca('item_atualizado', { id: idEditando });
+      UIModule.toast('✏️ Item atualizado!', 'sucesso');
+    } else {
+      const novoItem = {
+        id: Utils.uuid(),
+        nome, categoria, preco, quantidade,
+        marcado: false,
+        criadoPor: Store.state.usuario?.nome || 'Anônimo',
+        criadoEm: Utils.agora(),
+        atualizadoEm: Utils.agora()
+      };
+      const itens = [novoItem, ...Store.state.itens];
+      Store.setState({ itens });
+      this.registrarHistorico('adicionou', novoItem);
+      SyncModule.enviarMudanca('item_adicionado', { id: novoItem.id });
+      UIModule.toast('✅ Item adicionado!', 'sucesso');
+    }
+
+    StorageManager.salvar();
+    UIModule.renderizar();
+    document.getElementById('input-novo-item').value = '';
+    UIModule.fecharModal('modal-adicionar-item');
+  },
+
+  toggleItem(id) {
+    let itemAlterado = null;
+    const itens = Store.state.itens.map(item => {
+      if (item.id === id) {
+        itemAlterado = {
+          ...item,
+          marcado: !item.marcado,
+          atualizadoEm: Utils.agora(),
+          atualizadoPor: Store.state.usuario?.nome || 'Anônimo'
+        };
+        return itemAlterado;
+      }
+      return item;
+    });
+    Store.setState({ itens });
+    if (itemAlterado) {
+      this.registrarHistorico(itemAlterado.marcado ? 'marcou' : 'desmarcou', itemAlterado);
+    }
+    StorageManager.salvar();
+    SyncModule.enviarMudanca('item_atualizado', { id });
+    UIModule.renderizar();
+  },
+
+  confirmarRemover(id) {
+    const item = Store.state.itens.find(i => i.id === id);
+    if (!item) return;
+    UIModule.confirmar({
+      titulo: 'Remover item?',
+      mensagem: `"${item.nome}" será removido da lista.`,
+      icone: '🗑️',
+      textoConfirmar: 'Remover',
+      onConfirm: () => this.removerItem(id)
+    });
+  },
+
+  removerItem(id) {
+    const item = Store.state.itens.find(i => i.id === id);
+    const itens = Store.state.itens.filter(i => i.id !== id);
+    Store.setState({ itens });
+    if (item) this.registrarHistorico('removeu', item);
+    StorageManager.salvar();
+    SyncModule.enviarMudanca('item_removido', { id });
+    UIModule.renderizar();
+    UIModule.toast('🗑️ Item removido', 'sucesso');
+  },
+
+  confirmarLimparMarcados() {
+    const quantidade = Store.state.itens.filter(i => i.marcado).length;
+    if (quantidade === 0) {
+      UIModule.toast('Nenhum item no carrinho', 'aviso');
+      return;
+    }
+    UIModule.confirmar({
+      titulo: 'Limpar carrinho?',
+      mensagem: `${quantidade} item(ns) marcado(s) serão removido(s).`,
+      icone: '🛒',
+      textoConfirmar: 'Limpar',
+      onConfirm: () => this.limparMarcados()
+    });
+  },
+
+  limparMarcados() {
+    const quantidade = Store.state.itens.filter(i => i.marcado).length;
+    const itens = Store.state.itens.filter(i => !i.marcado);
+    Store.setState({ itens });
+    this.registrarHistorico('limpou_carrinho', { nome: `${quantidade} item(ns)` });
+    StorageManager.salvar();
+    SyncModule.enviarMudanca('lista_limpa', { quantidade });
+    UIModule.renderizar();
+    UIModule.toast(`✅ ${quantidade} item(ns) removido(s)`, 'sucesso');
+  },
+
+  filtrarPorCategoria(categoria) {
+    if (categoria === 'todas') return Store.state.itens;
+    return Store.state.itens.filter(i => i.categoria === categoria);
+  }
+};
+
+/* ==========================================================================
+   CompartilhamentoModule
+   ========================================================================== */
+const CompartilhamentoModule = {
+  gerarCodigo() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let codigo = '';
+    for (let i = 0; i < CONFIG.CODIGO_LENGTH; i++) {
+      codigo += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    Store.setState({
+      listaCompartilhada: {
+        codigo,
+        colaboradores: [{
+          id: Utils.uuid(),
+          nome: Store.state.usuario?.nome || 'Criador',
+          email: Store.state.usuario?.email || null,
+          papel: 'criador',
+          dataEntrada: Utils.agora()
+        }],
+        ultimaSync: Utils.agora()
+      }
+    });
+    StorageManager.salvar();
+  },
+
+  abrirModal() {
+    const codigo = Store.state.listaCompartilhada.codigo;
+    document.getElementById('codigo-compartilhar-texto').textContent = codigo;
+    this.renderizarColaboradores();
+    UIModule.abrirModal('modal-compartilhar');
+  },
+
+  copiarCodigo() {
+    const codigo = Store.state.listaCompartilhada.codigo;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(codigo)
+        .then(() => UIModule.toast('📋 Código copiado!', 'sucesso'))
+        .catch(() => this.copiarFallback(codigo));
+    } else {
+      this.copiarFallback(codigo);
+    }
+  },
+
+  copiarFallback(codigo) {
+    const input = document.createElement('input');
+    input.value = codigo;
+    document.body.appendChild(input);
+    input.select();
+    try { document.execCommand('copy'); UIModule.toast('📋 Código copiado!', 'sucesso'); }
+    catch { UIModule.toast('Não foi possível copiar', 'erro'); }
+    document.body.removeChild(input);
+  },
+
+  entrarNaLista() {
+    const codigo = document.getElementById('input-codigo-entrar').value.trim().toUpperCase();
+    if (!codigo || codigo.length !== CONFIG.CODIGO_LENGTH) {
+      UIModule.toast('Código inválido', 'erro');
+      return;
+    }
+
+    UIModule.mostrarLoading('Buscando lista...');
+    setTimeout(() => {
+      const dadosCompartilhados = StorageManager.carregarCompartilhada(codigo);
+      if (!dadosCompartilhados) {
+        UIModule.esconderLoading();
+        UIModule.toast('Lista não encontrada', 'erro');
+        return;
+      }
+
+      const novoColaborador = {
+        id: Utils.uuid(),
+        nome: Store.state.usuario?.nome || 'Colaborador',
+        email: Store.state.usuario?.email || null,
+        papel: 'editor',
+        dataEntrada: Utils.agora()
+      };
+
+      const lista = dadosCompartilhados.compartilhamento;
+      if (!lista.colaboradores.some(c => c.email === novoColaborador.email && c.email)) {
+        lista.colaboradores.push(novoColaborador);
+      }
+
+      Store.setState({
+        itens: dadosCompartilhados.itens || [],
+        historico: dadosCompartilhados.historico || [],
+        listaCompartilhada: lista
+      });
+
+      StorageManager.salvar();
+      SyncModule.iniciarCanal();
+      SyncModule.iniciarPresenca();
+      this.renderizarColaboradores();
+      UIModule.renderizar();
+      UIModule.esconderLoading();
+      UIModule.toast('✅ Entrou na lista!', 'sucesso');
+      document.getElementById('input-codigo-entrar').value = '';
+    }, 800);
+  },
+
+  renderizarColaboradores() {
+    const colaboradores = Store.state.listaCompartilhada.colaboradores || [];
+    const presenca = Store.state.presenca || [];
+    const container = document.getElementById('colaboradores-conteudo');
+
+    if (colaboradores.length === 0) {
+      container.innerHTML = '<p style="color: var(--cinza-claro); font-size: 13px; text-align: center; padding: 16px;">Nenhum colaborador</p>';
+      return;
+    }
+
+    container.innerHTML = colaboradores.map(c => {
+      const inicial = c.nome.charAt(0).toUpperCase();
+      const corAvatar = c.papel === 'criador' ? 'var(--verde)' : 'var(--azul)';
+      const badge = c.papel === 'criador' ? 'Criador' : 'Editor';
+      const badgeCor = c.papel === 'criador' ? 'var(--amarelo)' : '#e0e0e0';
+      const online = presenca.some(p => p.nome === c.nome);
+      const onlineClass = online ? 'online' : '';
+      return `
+        <div class="colaborador-item">
+          <div class="colaborador-avatar ${onlineClass}" style="background: ${corAvatar}" aria-label="${online ? 'Online' : 'Offline'}">${Utils.escapar(inicial)}</div>
+          <div class="colaborador-nome">${Utils.escapar(c.nome)}</div>
+          <div class="colaborador-badge" style="background: ${badgeCor}">${badge}</div>
+        </div>
+      `;
+    }).join('');
+  }
+};
+
+/* ==========================================================================
+   HistoricoModule 
+   ========================================================================== */
+const HistoricoModule = {
+  abrirModal() {
+    this.renderizar();
+    UIModule.abrirModal('modal-historico');
+    document.getElementById('historico-badge').style.display = 'none';
+  },
+
+  renderizar() {
+    const historico = Store.state.historico || [];
+    const container = document.getElementById('historico-conteudo');
+
+    if (historico.length === 0) {
+      container.innerHTML = '<p style="color: var(--cinza-claro); text-align: center; padding: 24px;">Nenhuma alteração registrada ainda</p>';
+      return;
+    }
+
+    const icones = {
+      adicionou: '➕', marcou: '✅', desmarcou: '⬜',
+      editou: '✏️', removeu: '🗑️', limpou_carrinho: '🛒'
+    };
+    const acoes = {
+      adicionou: 'adicionou', marcou: 'marcou', desmarcou: 'desmarcou',
+      editou: 'editou', removeu: 'removeu', limpou_carrinho: 'limpou'
+    };
+
+    container.innerHTML = historico.map(h => `
+      <div class="historico-item">
+        <div class="historico-icone">${icones[h.acao] || '📝'}</div>
+        <div class="historico-conteudo">
+          <div class="historico-acao">
+            <strong>${Utils.escapar(h.autor)}</strong> ${acoes[h.acao] || h.acao}
+            <em>${Utils.escapar(h.itemNome)}</em>
+          </div>
+          <div class="historico-meta">${Utils.tempoRelativo(h.timestamp)}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+};
+
+/* ==========================================================================
+   NavegacaoModule 
+   ========================================================================== */
+const NavegacaoModule = {
+  mostrarTela(id) {
+    document.querySelectorAll('.tela').forEach(t => t.classList.remove('ativa'));
+    const tela = document.getElementById(id);
+    if (tela) tela.classList.add('ativa');
+  },
+  irParaLogin() { this.mostrarTela('tela-login'); }
+};
+
+/* ==========================================================================
+   UIModule
+   ========================================================================== */
+const UIModule = {
+  ultimoElementoFocado: null,
+
+  renderizar() {
+    this.renderizarFiltros();
+    this.renderizarItens();
+    this.renderizarProgresso();
+    this.renderizarTotalEstimado();
+    this.atualizarBadgeHistorico();
+  },
+
+  renderizarFiltros() {
+    const container = document.getElementById('filtro-categorias');
+    const temItens = Store.state.itens.length > 0;
+    container.style.display = temItens ? 'flex' : 'none';
+    if (!temItens) return;
+    const categoriaAtiva = Store.state.ui.categoriaAtiva;
+    const html = `
+      <button type="button" class="chip-categoria" aria-pressed="${categoriaAtiva === 'todas'}"
+              onclick="App.ui.selecionarCategoria('todas')">🌟 Todas (${Store.state.itens.length})</button>
+      ${Object.keys(CATEGORIAS).map(key => {
+        const cat = CATEGORIAS[key];
+        const quantidade = Store.state.itens.filter(i => i.categoria === key).length;
+        if (quantidade === 0) return '';
+        return `<button type="button" class="chip-categoria" aria-pressed="${categoriaAtiva === key}"
+                onclick="App.ui.selecionarCategoria('${key}')">${cat.emoji} ${cat.nome} (${quantidade})</button>`;
+      }).join('')}
+    `;
+    container.innerHTML = html;
+  },
+
+  selecionarCategoria(categoria) {
+    Store.atualizar('ui.categoriaAtiva', categoria);
+    this.renderizar();
+  },
+
+  renderizarItens() {
+    const cat = Store.state.ui.categoriaAtiva;
+    const filtrados = ItensModule.filtrarPorCategoria(cat);
+    const pendentes = filtrados.filter(i => !i.marcado);
+    const marcados = filtrados.filter(i => i.marcado);
+
+    const vaziaGeral = document.getElementById('lista-vazia');
+    const vaziaCategoria = document.getElementById('lista-vazia-categoria');
+
+    // Controle das mensagens de vazio
+    if (Store.state.itens.length === 0) {
+      vaziaGeral.style.display = 'block';
+      vaziaCategoria.style.display = 'none';
+    } else if (filtrados.length === 0 && cat !== 'todas') {
+      vaziaGeral.style.display = 'none';
+      vaziaCategoria.style.display = 'block';
+    } else {
+      vaziaGeral.style.display = 'none';
+      vaziaCategoria.style.display = 'none';
+    }
+
+    document.getElementById('lista-itens').innerHTML =
+      pendentes.map(item => this.criarItemHTML(item)).join('');
+    document.getElementById('lista-marcados').innerHTML =
+      marcados.map(item => this.criarItemHTML(item)).join('');
+    document.getElementById('secao-concluidos').style.display =
+      marcados.length > 0 ? 'block' : 'none';
+  },
+
+  criarItemHTML(item) {
+    const cat = CATEGORIAS[item.categoria] || CATEGORIAS.outros;
+    const preco = item.preco > 0
+      ? `<span class="item-preco">R$ ${item.preco.toFixed(2).replace('.', ',')}</span>` : '';
+    const qtd = item.quantidade
+      ? `<span class="item-categoria">${Utils.escapar(item.quantidade)}</span>` : '';
+    const autor = item.criadoPor
+      ? `<span class="item-autor">por ${Utils.escapar(item.criadoPor)}</span>` : '';
+    return `
+      <div class="item-lista ${item.marcado ? 'marcado' : ''}"
+           role="listitem"
+           tabindex="0"
+           aria-pressed="${item.marcado}"
+           aria-label="${Utils.escapar(item.nome)}, ${cat.nome}${item.marcado ? ', no carrinho' : ''}"
+           onclick="App.itens.toggleItem('${item.id}')"
+           onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();App.itens.toggleItem('${item.id}');}">
+        <div class="item-check" aria-hidden="true">${item.marcado ? '✓' : ''}</div>
+        <div class="item-conteudo">
+          <div class="item-nome">${Utils.escapar(item.nome)}</div>
+          <div class="item-detalhes">
+            <span class="item-categoria">${cat.emoji} ${cat.nome}</span>
+            ${qtd}
+            ${preco}
+            ${autor}
+          </div>
+        </div>
+        <div class="item-acoes">
+          <button class="btn-icone editar" type="button"
+                  aria-label="Editar ${Utils.escapar(item.nome)}"
+                  onclick="event.stopPropagation(); App.itens.abrirModalEditar('${item.id}')">✏️</button>
+          <button class="btn-icone remover" type="button"
+                  aria-label="Remover ${Utils.escapar(item.nome)}"
+                  onclick="event.stopPropagation(); App.itens.confirmarRemover('${item.id}')">×</button>
+        </div>
+      </div>
+    `;
+  },
+
+  renderizarProgresso() {
+    const total = Store.state.itens.length;
+    const feitos = Store.state.itens.filter(i => i.marcado).length;
+    const card = document.getElementById('card-progresso');
+    card.style.display = total > 0 ? 'flex' : 'none';
+    if (total === 0) return;
+    const pct = Math.round((feitos / total) * 100);
+    document.getElementById('progresso-valor').textContent = `${feitos} de ${total} itens`;
+    document.getElementById('progresso-barra').style.width = `${pct}%`;
+    document.getElementById('progresso-barra-container').setAttribute('aria-valuenow', pct);
+    const emoji = pct === 100 ? '🎉' : pct >= 50 ? '😊' : '🛍️';
+    document.getElementById('progresso-emoji').textContent = emoji;
+  },
+
+  renderizarTotalEstimado() {
+    const total = Store.state.itens.reduce((s, i) => s + (i.preco || 0), 0);
+    const card = document.getElementById('total-estimado');
+    if (total > 0) {
+      card.style.display = 'flex';
+      document.getElementById('total-valor').textContent =
+        'R$ ' + total.toFixed(2).replace('.', ',');
+    } else {
+      card.style.display = 'none';
+    }
+  },
+
+  renderizarPresenca() {
+    const presenca = (Store.state.presenca || []).filter(p =>
+      p.sessaoId !== Store.state.sessaoId
+    );
+    const card = document.getElementById('presenca-card');
+    const avatares = document.getElementById('presenca-avatares');
+    const texto = document.getElementById('presenca-texto');
+
+    if (presenca.length === 0) {
+      card.style.display = 'none';
+      return;
+    }
+    card.style.display = 'flex';
+    avatares.innerHTML = presenca.slice(0, 4).map(p =>
+      `<div class="presenca-avatar" title="${Utils.escapar(p.nome)}">${Utils.escapar(p.nome.charAt(0).toUpperCase())}</div>`
+    ).join('');
+    texto.textContent = presenca.length === 1
+      ? `${presenca[0].nome} está online`
+      : `${presenca.length} pessoas online`;
+  },
+
+  atualizarStatusConexao() {
+    const el = document.getElementById('status-conexao');
+    const txt = el.querySelector('.status-texto');
+    if (Store.state.ui.online) {
+      el.classList.remove('offline');
+      txt.textContent = 'Online';
+    } else {
+      el.classList.add('offline');
+      txt.textContent = 'Offline';
+    }
+  },
+
+  atualizarBadgeHistorico() {
+    const total = Store.state.historico.length;
+    const badge = document.getElementById('historico-badge');
+    if (total > 0) {
+      badge.textContent = total > 9 ? '9+' : total;
+      if (!document.getElementById('modal-historico').classList.contains('ativo')) {
+        badge.style.display = 'flex';
+      }
+    } else {
+      badge.style.display = 'none';
+    }
+  },
+
+  mostrarSync() {
+    const el = document.getElementById('sync-indicator');
+    el.classList.add('visivel');
+    clearTimeout(this._syncTimer);
+    this._syncTimer = setTimeout(() => el.classList.remove('visivel'), 1500);
+  },
+
+  abrirModal(id) {
+    this.ultimoElementoFocado = document.activeElement;
+    const modal = document.getElementById(id);
+    modal.classList.add('ativo');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    setTimeout(() => {
+      const focavel = modal.querySelector('input, button, select, textarea, [tabindex]:not([tabindex="-1"])');
+      if (focavel) focavel.focus();
+    }, 100);
+  },
+
+  fecharModal(id) {
+    const modal = document.getElementById(id);
+    modal.classList.remove('ativo');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    if (this.ultimoElementoFocado) this.ultimoElementoFocado.focus();
+  },
+
+  confirmar({ titulo, mensagem, icone = '⚠️', textoConfirmar = 'Confirmar', onConfirm }) {
+    document.getElementById('confirmacao-icone').textContent = icone;
+    document.getElementById('confirmacao-titulo').textContent = titulo;
+    document.getElementById('confirmacao-mensagem').textContent = mensagem;
+    const btnConfirmar = document.getElementById('btn-confirmar-confirmacao');
+    const btnCancelar = document.getElementById('btn-cancelar-confirmacao');
+    btnConfirmar.textContent = textoConfirmar;
+
+    const novoConfirmar = btnConfirmar.cloneNode(true);
+    btnConfirmar.parentNode.replaceChild(novoConfirmar, btnConfirmar);
+    const novoCancelar = btnCancelar.cloneNode(true);
+    btnCancelar.parentNode.replaceChild(novoCancelar, btnCancelar);
+
+    novoConfirmar.onclick = () => {
+      this.fecharModal('modal-confirmacao');
+      if (onConfirm) onConfirm();
+    };
+    novoCancelar.onclick = () => this.fecharModal('modal-confirmacao');
+
+    this.abrirModal('modal-confirmacao');
+  },
+
+  mostrarLoading(texto = 'Carregando...') {
+    const ov = document.getElementById('loading-overlay');
+    ov.querySelector('.loading-text').textContent = texto;
+    ov.classList.add('visivel');
+  },
+
+  esconderLoading() {
+    document.getElementById('loading-overlay').classList.remove('visivel');
+  },
+
+  toast(msg, tipo = 'sucesso') {
+    const toast = document.getElementById('toast');
+    const cores = {
+      sucesso: 'var(--verde)',
+      erro: 'var(--vermelho)',
+      aviso: 'var(--laranja)'
+    };
+    toast.style.background = cores[tipo] || cores.sucesso;
+    toast.textContent = msg;
+    toast.classList.add('visivel');
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => toast.classList.remove('visivel'), CONFIG.TOAST_DURATION);
+  }
+};
+
+/* ==========================================================================
+   ExportacaoModule
+   ========================================================================== */
+const ExportacaoModule = {
+  exportarLista() {
+    const json = StorageManager.exportarJSON();
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `lista-compras-${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    UIModule.toast('📥 Lista exportada!', 'sucesso');
+  },
+
+  importarLista() {
+    // Dispara o input file oculto
+    document.getElementById('input-importar').click();
+  },
+
+  processarImportacao(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const dados = JSON.parse(e.target.result);
+        if (!dados.itens || !Array.isArray(dados.itens)) {
+          throw new Error('Formato inválido');
+        }
+        // Confirmação antes de substituir a lista
+        UIModule.confirmar({
+          titulo: 'Importar lista',
+          mensagem: `Deseja substituir sua lista atual por "${dados.nome_lista || 'lista importada'}" com ${dados.itens.length} itens?`,
+          icone: '📥',
+          textoConfirmar: 'Substituir',
+          onConfirm: () => {
+            Store.setState({ itens: dados.itens, historico: dados.historico || [] });
+            StorageManager.salvar();
+            UIModule.renderizar();
+            UIModule.toast('✅ Lista importada com sucesso!', 'sucesso');
+          }
+        });
+      } catch (err) {
+        UIModule.toast('Arquivo inválido. Selecione um JSON exportado pelo ListaFácil.', 'erro');
+      }
+    };
+    reader.readAsText(file);
+
+    // Limpa o input para permitir recarregar o mesmo arquivo
+    event.target.value = '';
+  }
+};
+
+/* ==========================================================================
+   PwaModule
+   ========================================================================== */
+const PwaModule = {
+  deferredPrompt: null,
+
+  init() {
+    const manifest = {
+      name: 'ListaFácil - Lista de Compras',
+      short_name: 'ListaFácil',
+      description: 'Aplicação colaborativa de lista de compras',
+      start_url: '.',
+      display: 'standalone',
+      background_color: '#FEFAE0',
+      theme_color: '#2D6A4F',
+      icons: [{
+        src: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" fill="%232D6A4F"/><text x="50%" y="50%" font-size="120" text-anchor="middle" dy=".35em">🛒</text></svg>',
+        sizes: '192x192',
+        type: 'image/svg+xml',
+        purpose: 'any'
+      }]
+    };
+    const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+    const manifestUrl = URL.createObjectURL(manifestBlob);
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = manifestUrl;
+    document.head.appendChild(link);
+
+    if ('serviceWorker' in navigator) {
+      const swCode = `
+        const CACHE = 'listafacil-v3';
+        self.addEventListener('install', e => {
+          self.skipWaiting();
+        });
+        self.addEventListener('activate', e => {
+          e.waitUntil(clients.claim());
+        });
+        self.addEventListener('fetch', e => {
+          if (e.request.method !== 'GET') return;
+          e.respondWith(
+            caches.open(CACHE).then(cache =>
+              cache.match(e.request).then(resp =>
+                resp || fetch(e.request).then(networkResp => {
+                  if (networkResp.ok) cache.put(e.request, networkResp.clone());
+                  return networkResp;
+                }).catch(() => resp)
+              )
+            )
+          );
+        });
+      `;
+      const swBlob = new Blob([swCode], { type: 'application/javascript' });
+      const swUrl = URL.createObjectURL(swBlob);
+      navigator.serviceWorker.register(swUrl).catch(err => {
+        console.warn('SW registration failed:', err);
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      this.deferredPrompt = e;
+      document.getElementById('btn-instalar').classList.add('visivel');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      document.getElementById('btn-instalar').classList.remove('visivel');
+      UIModule.toast('App instalado com sucesso! 🎉', 'sucesso');
+    });
+  },
+
+  instalar() {
+    if (!this.deferredPrompt) return;
+    this.deferredPrompt.prompt();
+    this.deferredPrompt.userChoice.then(() => {
+      this.deferredPrompt = null;
+      document.getElementById('btn-instalar').classList.remove('visivel');
+    });
+  }
+};
+
+/* ==========================================================================
+   App
+   ========================================================================== */
+window.App = {
+  auth: AuthModule,
+  itens: ItensModule,
+  compartilhamento: CompartilhamentoModule,
+  historico: HistoricoModule,
+  navegacao: NavegacaoModule,
+  ui: UIModule,
+  exportacao: ExportacaoModule,
+  pwa: PwaModule,
+  store: Store,
+  sync: SyncModule
+};
+
+/* ==========================================================================
+   Bootstrap
+   ========================================================================== */
+document.addEventListener('DOMContentLoaded', () => {
+  console.log(`%c${CONFIG.APP_NAME} v${CONFIG.VERSION}`,
+    'color: #2D6A4F; font-size: 20px; font-weight: bold;');
+
+  SyncModule.init();
+  PwaModule.init();
+
+  document.querySelectorAll('.modal-overlay').forEach(modal => {
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        UIModule.fecharModal(modal.id);
+        // Garantir retorno do foco
+        if (UIModule.ultimoElementoFocado) UIModule.ultimoElementoFocado.focus();
+      }
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const aberto = document.querySelector('.modal-overlay.ativo');
+      if (aberto) UIModule.fecharModal(aberto.id);
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Store.state.listaCompartilhada.codigo) {
+      SyncModule.recarregarDoStorage();
+      SyncModule.anunciarPresenca();
+    }
+  });
+
+  console.log('✅ App pronto!');
+});
+</script>
+</body>
+</html>
